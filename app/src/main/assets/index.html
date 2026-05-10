@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ruleta de Premios Metrópolis</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%; height: 100%;
+      margin: 0; padding: 0;
+      background-color: #000;
+      overflow: hidden;
+      font-family: 'Fredoka One', cursive;
+    }
+
+    #landscape-wrapper {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: linear-gradient(180deg, #F06292 0%, #F48FB1 20%, #FFDDE6 55%, #FFF5F7 80%, #ffffff 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+
+    @media (orientation: landscape) {
+      #landscape-wrapper {
+        top: 50%; left: 50%;
+        width: 100vh;  
+        height: 100vw; 
+        transform: translate(-50%, -50%) rotate(-90deg);
+      }
+    }
+
+    .sparkle {
+      position: absolute; pointer-events: none; font-size: 2rem;
+      animation: floatUp linear infinite; opacity: 0;
+    }
+    @keyframes floatUp {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+      10%  { opacity: 0.7; }
+      90%  { opacity: 0.4; }
+      100% { transform: translateY(-150vmax) rotate(360deg); opacity: 0; }
+    }
+
+    .blob { position: absolute; border-radius: 50%; pointer-events: none; filter: blur(80px); }
+    .blob-1 { width: 45vmin; height: 45vmin; background: rgba(240,98,146,0.18); top: -10%; left: -10%; }
+    .blob-2 { width: 35vmin; height: 35vmin; background: rgba(244,143,177,0.15); bottom: -10%; right: -10%; }
+    .blob-3 { width: 30vmin; height: 30vmin; background: rgba(255,128,171,0.12); top: 40%; left: -10%; }
+
+    .title-container { text-align: center; margin-bottom: 2vmin; z-index: 2; }
+    .title {
+      font-size: clamp(2.5rem, 8vmin, 6rem); color: #C2185B; letter-spacing: 4px;
+      text-shadow: 3px 3px 0 #F8BBD0, 6px 6px 0 rgba(194,24,91,0.15);
+      margin-bottom: 5px;
+    }
+    .stars-row { font-size: clamp(1.5rem, 4vmin, 2.5rem); letter-spacing: 12px; opacity: 0.8; }
+
+    .wheel-wrap {
+      position: relative; z-index: 2;
+      display: flex; align-items: center; justify-content: center;
+      margin: 3vmin 0;
+    }
+    .wheel-wrap::before {
+      content: ''; position: absolute; border-radius: 50%;
+      background: radial-gradient(circle, rgba(244,143,177,0.45) 0%, transparent 70%);
+      width: 115%; height: 115%;
+      animation: pulseGlow 3s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.5; transform: scale(1); }
+      50%       { opacity: 1;   transform: scale(1.05); }
+    }
+
+    canvas {
+      display: block; border-radius: 50%; position: relative; z-index: 3;
+      filter: drop-shadow(0 0 40px rgba(194,24,91,0.35)) drop-shadow(0 10px 30px rgba(0,0,0,0.15));
+    }
+
+    .pointer {
+      position: absolute; top: -5px; left: 50%; transform: translateX(-50%);
+      z-index: 10; filter: drop-shadow(0 6px 12px rgba(194,24,91,0.6));
+    }
+    .pointer svg { display: block; }
+
+    /* Estilos actualizados para el centro y el logo */
+    .hub {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 0 6px #fff, 0 0 0 10px #F48FB1, 0 0 35px rgba(233,30,99,0.6), 0 0 70px rgba(233,30,99,0.25);
+      z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      overflow: hidden; 
+      padding: 0; /* Removido el padding para controlar el tamaño desde la imagen */
+    }
+    .hub img { 
+      width: 85%; /* Ajusta el tamaño del logo dentro del círculo blanco */
+      height: 85%; 
+      object-fit: contain; 
+      display: block; 
+    }
+
+    .btn-iniciar {
+      padding: clamp(1rem, 3vmin, 2rem) clamp(3rem, 10vmin, 6rem);
+      font-family: 'Fredoka One', cursive;
+      font-size: clamp(1.8rem, 5vmin, 3.5rem);
+      color: #fff; background: linear-gradient(135deg, #EC407A 0%, #C2185B 60%, #AD1457 100%);
+      border: none; border-radius: 120px; cursor: pointer; letter-spacing: 6px;
+      box-shadow: 0 8px 0 #880E4F, 0 15px 40px rgba(194,24,91,0.45);
+      transition: transform 0.12s, box-shadow 0.12s;
+      position: relative; z-index: 2; text-shadow: 0 3px 8px rgba(0,0,0,0.3);
+      -webkit-tap-highlight-color: transparent; overflow: hidden;
+      margin-top: 3vmin;
+    }
+    .btn-iniciar:hover:not(:disabled) { transform: translateY(-4px); box-shadow: 0 12px 0 #880E4F, 0 20px 50px rgba(194,24,91,0.5); }
+    .btn-iniciar:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 4px 0 #880E4F, 0 8px 25px rgba(194,24,91,0.35); }
+    .btn-iniciar:disabled { background: linear-gradient(135deg, #F48FB1, #E91E63); cursor: not-allowed; box-shadow: 0 5px 0 #AD1457, 0 10px 25px rgba(194,24,91,0.3); }
+
+    .prize-card {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: rgba(252,228,236,0.92); backdrop-filter: blur(15px);
+      z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+    }
+    .prize-card.show { opacity: 1; pointer-events: all; }
+    .prize-card-inner {
+      background: linear-gradient(145deg, #fff 0%, #FFDDE6 100%);
+      border-radius: 40px;
+      padding: clamp(3rem, 8vmin, 6rem) clamp(3rem, 10vmin, 8rem);
+      text-align: center; border: 5px solid #F48FB1;
+      box-shadow: 0 30px 80px rgba(194,24,91,0.3), 0 0 0 12px rgba(244,143,177,0.15);
+      transform: scale(0.7); transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .prize-card.show .prize-card-inner { transform: scale(1); }
+    .prize-label { font-size: clamp(1.5rem, 4vmin, 2.5rem); color: #F48FB1; letter-spacing: 8px; text-transform: uppercase; margin-bottom: 1rem; }
+    .prize-name { font-size: clamp(3.5rem, 10vmin, 7rem); color: #C2185B; text-shadow: 4px 4px 0 rgba(194,24,91,0.15); margin-bottom: 2rem; line-height: 1.2; }
+    .btn-close {
+      padding: 1.2rem 4rem; font-family: 'Fredoka One', cursive;
+      font-size: clamp(1.5rem, 4vmin, 2.5rem); color: #C2185B; background: transparent;
+      border: 4px solid #F48FB1; border-radius: 100px; cursor: pointer;
+      letter-spacing: 4px; transition: all 0.2s;
+    }
+    .btn-close:hover { background: #F48FB1; color: #fff; }
+
+    .confetti-piece { position: absolute; top: -20px; pointer-events: none; z-index: 300; border-radius: 2px; }
+
+    .timer-wrap {
+      position: relative; z-index: 2; margin-top: 2vmin;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .timer-wrap.visible { opacity: 1; }
+    .timer-svg { transform: rotate(-90deg); width: clamp(70px, 12vmin, 120px); height: clamp(70px, 12vmin, 120px); }
+    .timer-text { position: absolute; font-size: clamp(1.5rem, 4vmin, 2.5rem); color: #C2185B; letter-spacing: 2px; }
+  </style>
+</head>
+<body>
+
+  <div id="landscape-wrapper">
+    
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <div class="title-container">
+      <h1 class="title">✨ RULETA DE PREMIOS ✨</h1>
+      <div class="stars-row">metropolis barquisimeto</div>
+    </div>
+
+    <div class="wheel-wrap" id="wheelWrap">
+      <div class="pointer" id="pointerEl">
+        <svg viewBox="0 0 44 56">
+          <defs>
+            <linearGradient id="ptrGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#FF4081"/>
+              <stop offset="100%" stop-color="#880E4F"/>
+            </linearGradient>
+          </defs>
+          <polygon points="22,56 0,0 44,0" fill="url(#ptrGrad)"/>
+          <polygon points="22,48 6,6 38,6" fill="rgba(255,255,255,0.25)"/>
+          <circle cx="22" cy="6" r="6" fill="#fff" opacity="0.5"/>
+        </svg>
+      </div>
+      
+      <canvas id="wheelCanvas"></canvas>
+      
+      <div class="hub" id="hubEl">
+        <img src="https://i.postimg.cc/MZbtJ7qF/Diseno-sin-titulo-(1).png" alt="Metropolis" id="logoImg">
+      </div>
+    </div>
+
+    <div class="timer-wrap" id="timerWrap">
+      <svg class="timer-svg" id="timerSvg" viewBox="0 0 70 70">
+        <circle cx="35" cy="35" r="30" fill="none" stroke="#FCE4EC" stroke-width="6"/>
+        <circle id="timerCircle" cx="35" cy="35" r="30" fill="none"
+                stroke="#E91E63" stroke-width="6" stroke-linecap="round"
+                stroke-dasharray="188.5" stroke-dashoffset="0"/>
+      </svg>
+      <div class="timer-text" id="timerText">10</div>
+    </div>
+
+    <button class="btn-iniciar" id="btnIniciar" onclick="startSpin()">🎉 INICIAR 🎉</button>
+
+    <div class="prize-card" id="prizeCard">
+      <div class="prize-card-inner">
+        <div class="prize-label">🎁 ¡Ganaste! 🎁</div>
+        <div class="prize-name" id="prizeCardName"></div>
+        <button class="btn-close" onclick="closePrize()">JUGAR DE NUEVO</button>
+      </div>
+    </div>
+    
+  </div>
+
+  <script>
+    const PRIZES = [
+      'HELADO', 'PIERDE TU\nTURNO', 'CENA', 'PREMIO\nSORPRESA', 'CINE',
+      'HELADO', 'PIERDE TU\nTURNO', 'CENA', 'PREMIO\nSORPRESA', 'CINE'
+    ];
+    const PRIZES_DISPLAY = [
+      'HELADO','PIERDE TU TURNO','CENA','PREMIO SORPRESA','CINE',
+      'HELADO','PIERDE TU TURNO','CENA','PREMIO SORPRESA','CINE'
+    ];
+    const SEG_COLORS      = ['#D81B60', '#FFDDE6'];
+    const SEG_TEXT_COLORS = ['#ffffff', '#C2185B'];
+    const SEG_EMOJI       = ['🍦','😢','🍽️','🎁','🎬','🍦','😢','🍽️','🎁','🎬'];
+
+    const SEG_WEIGHTS = PRIZES.map((p, i) => PRIZES_DISPLAY[i] === 'CENA' ? 0.5 : 1.0);
+    const TOTAL_WEIGHT = SEG_WEIGHTS.reduce((a, b) => a + b, 0); 
+
+    function weightedRandomSegment() {
+      let r = Math.random() * TOTAL_WEIGHT;
+      for (let i = 0; i < SEG_WEIGHTS.length; i++) {
+        r -= SEG_WEIGHTS[i];
+        if (r <= 0) return i;
+      }
+      return SEG_WEIGHTS.length - 1;
+    }
+
+    const NUM_SEG   = PRIZES.length;
+    const SEG_RAD   = (2 * Math.PI) / NUM_SEG;
+    const SPIN_TIME = 10000; 
+    const MIN_SPINS = 4; 
+    const CIRC      = 2 * Math.PI * 30;
+
+    const canvas  = document.getElementById('wheelCanvas');
+    const ctx     = canvas.getContext('2d');
+    const hubEl   = document.getElementById('hubEl');
+    const ptrEl   = document.getElementById('pointerEl');
+    const timerWrap   = document.getElementById('timerWrap');
+    const timerCircle = document.getElementById('timerCircle');
+    const timerText   = document.getElementById('timerText');
+    let canvasSize = 0;
+
+    function setupCanvas() {
+      const wrapper = document.getElementById('landscape-wrapper');
+      let w = wrapper.clientWidth; 
+      let h = wrapper.clientHeight; 
+
+      let size = Math.floor(Math.min(w * 0.90, h * 0.50));
+      if (size < 200) { size = 300; }
+
+      canvas.width  = size;
+      canvas.height = size;
+      canvasSize    = size;
+
+      const hubSize = Math.round(size * 0.25);
+      hubEl.style.width  = hubSize + 'px';
+      hubEl.style.height = hubSize + 'px';
+
+      const ptrH = Math.round(size * 0.11);
+      const ptrW = Math.round(ptrH * 0.79);
+      ptrEl.style.top = `-${Math.round(ptrH * 0.55)}px`;
+      
+      const svg = ptrEl.querySelector('svg');
+      if(svg) {
+        svg.setAttribute('width', ptrW);
+        svg.setAttribute('height', ptrH);
+        ptrEl.querySelector('polygon:first-of-type').setAttribute('points', `${ptrW/2},${ptrH} 0,0 ${ptrW},0`);
+        ptrEl.querySelector('polygon:last-of-type').setAttribute('points', `${ptrW/2},${ptrH-8} ${Math.round(ptrW*0.14)},6 ${Math.round(ptrW*0.86)},6`);
+        ptrEl.querySelector('circle').setAttribute('cx', ptrW/2);
+      }
+    }
+
+    function drawWheel(rotation) {
+      if (canvasSize === 0) return; 
+
+      const size = canvasSize;
+      const cx = size / 2, cy = size / 2;
+      const R  = cx - 4;
+      const innerR = R * 0.15;
+
+      ctx.clearRect(0, 0, size, size);
+
+      for (let i = 0; i < NUM_SEG; i++) {
+        const a0 = rotation + i * SEG_RAD;
+        const a1 = a0 + SEG_RAD;
+        const midA = (a0 + a1) / 2;
+        const colorIdx = i % 2;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, R, a0, a1);
+        ctx.closePath();
+        const gx1 = cx + Math.cos(midA) * innerR, gy1 = cy + Math.sin(midA) * innerR;
+        const gx2 = cx + Math.cos(midA) * R,      gy2 = cy + Math.sin(midA) * R;
+        const grad = ctx.createLinearGradient(gx1, gy1, gx2, gy2);
+        if (colorIdx === 0) {
+          grad.addColorStop(0, '#E91E63'); grad.addColorStop(1, '#AD1457');
+        } else {
+          grad.addColorStop(0, '#FFF5F8'); grad.addColorStop(1, '#FFDDE6');
+        }
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a0)*innerR, cy + Math.sin(a0)*innerR);
+        ctx.lineTo(cx + Math.cos(a0)*R,      cy + Math.sin(a0)*R);
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = Math.max(2, size*0.005); ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy); ctx.rotate(midA);
+        ctx.font = `${Math.round(size * 0.046)}px serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(SEG_EMOJI[i], R * 0.77, 0);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(cx, cy); ctx.rotate(midA);
+        const fs = Math.round(size * 0.042);
+        ctx.font = `bold ${fs}px 'Fredoka One', cursive`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = SEG_TEXT_COLORS[colorIdx];
+        ctx.shadowColor = colorIdx===0 ? 'rgba(0,0,0,0.3)' : 'rgba(194,24,91,0.25)';
+        ctx.shadowBlur  = 4;
+        const lines = PRIZES[i].split('\n');
+        const lh = fs * 1.22;
+        const oy = -(lines.length-1)*lh/2;
+        lines.forEach((ln, li) => ctx.fillText(ln, R*0.50, oy + li*lh));
+        ctx.restore();
+      }
+
+      ctx.beginPath(); ctx.arc(cx,cy,R,0,2*Math.PI);
+      ctx.strokeStyle='rgba(255,255,255,0.75)'; ctx.lineWidth=Math.max(4, size*0.01); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx,cy,R,0,2*Math.PI);
+      ctx.strokeStyle='#C2185B'; ctx.lineWidth=Math.max(2, size*0.006); ctx.stroke();
+
+      for (let i=0; i<NUM_SEG; i++) {
+        const a = rotation + i*SEG_RAD;
+        ctx.beginPath();
+        ctx.arc(cx+Math.cos(a)*R, cy+Math.sin(a)*R, size*0.014, 0, 2*Math.PI);
+        ctx.fillStyle='#fff'; ctx.fill();
+        ctx.strokeStyle='#C2185B'; ctx.lineWidth=2; ctx.stroke();
+      }
+
+      ctx.beginPath(); ctx.arc(cx,cy,innerR,0,2*Math.PI);
+      ctx.strokeStyle='rgba(194,24,91,0.25)'; ctx.lineWidth=3; ctx.stroke();
+    }
+
+    let rotation = -Math.PI/2;
+    let spinning = false, rafId = null;
+
+    function renderInitialWheel() {
+      if(spinning) return;
+      setupCanvas();
+      drawWheel(rotation);
+    }
+
+    renderInitialWheel();
+    setTimeout(renderInitialWheel, 100);
+    setTimeout(renderInitialWheel, 500);
+    window.addEventListener('resize', renderInitialWheel);
+
+    function easeOutQuint(t) { return 1 - Math.pow(1-t, 5); }
+
+    function startSpin() {
+      if (spinning) return;
+      spinning = true;
+      const btn = document.getElementById('btnIniciar');
+      btn.disabled = true;
+      btn.innerHTML = '⏳ GIRANDO... ⏳';
+      timerWrap.classList.add('visible');
+
+      const targetIdx = weightedRandomSegment();
+
+      const midRad = (targetIdx + 0.5) * SEG_RAD;
+      let finalRot = -Math.PI/2 - midRad;
+      let delta = finalRot - rotation;
+      const minDelta = MIN_SPINS * 2 * Math.PI;
+      while (delta < minDelta) delta += 2*Math.PI;
+
+      const startRot = rotation, startTime = performance.now();
+      let lastSec = 10; 
+
+      function tick(now) {
+        const elapsed  = now - startTime;
+        const progress = Math.min(elapsed / SPIN_TIME, 1);
+        const eased    = easeOutQuint(progress);
+        rotation = startRot + delta * eased;
+        drawWheel(rotation);
+
+        const remaining = Math.ceil(SPIN_TIME*(1-progress)/1000);
+        if (remaining !== lastSec) {
+          lastSec = remaining;
+          timerText.textContent = remaining > 0 ? remaining : '🎉';
+        }
+        timerCircle.style.strokeDashoffset = CIRC * progress;
+
+        if (progress < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rotation = startRot + delta; drawWheel(rotation);
+          spinning = false; btn.disabled = false;
+          btn.innerHTML = '🎉 INICIAR 🎉';
+          timerWrap.classList.remove('visible');
+          timerText.textContent = '10';
+          timerCircle.style.strokeDashoffset = 0;
+          showPrize(targetIdx);
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function showPrize(idx) {
+      document.getElementById('prizeCardName').textContent = PRIZES_DISPLAY[idx];
+      document.getElementById('prizeCard').classList.add('show');
+      launchConfetti();
+    }
+    function closePrize() { document.getElementById('prizeCard').classList.remove('show'); }
+
+    const CC = ['#E91E63','#F48FB1','#FF80AB','#fff','#FCE4EC','#C2185B','#FF4081','#F8BBD0','#AD1457'];
+    function launchConfetti() {
+      const wrapper = document.getElementById('landscape-wrapper');
+      const wHeight = wrapper.clientHeight;
+      for (let i=0; i<150; i++) {
+        setTimeout(() => {
+          const el = document.createElement('div');
+          el.className = 'confetti-piece';
+          const s = 10+Math.random()*15; 
+          el.style.cssText = `width:${s}px;height:${s*(0.4+Math.random()*0.8)}px;` +
+            `left:${Math.random()*110-5}%;` +
+            `background:${CC[Math.floor(Math.random()*CC.length)]};` +
+            `border-radius:${Math.random()>0.4?'50%':'2px'};opacity:1`;
+          const dx=(Math.random()-0.5)*300, dy=wHeight+200, rot=(Math.random()-0.5)*900;
+          const dur=2.5+Math.random()*2;
+          wrapper.appendChild(el);
+          requestAnimationFrame(()=>{
+            el.style.transition=`transform ${dur}s ease-out,opacity ${dur*0.6}s ${dur*0.4}s ease-in`;
+            el.style.transform=`translate(${dx}px,${dy}px) rotate(${rot}deg)`;
+            el.style.opacity='0';
+          });
+          setTimeout(()=>el.remove(), (dur+0.1)*1000);
+        }, i*20);
+      }
+    }
+
+    // ── Google TV / Android TV remote control support ──
+    document.addEventListener('keydown', function(e) {
+      // DPAD_CENTER (13), BUTTON_A (96), ENTER (13)
+      if (e.keyCode === 13 || e.keyCode === 96 || e.keyCode === 66) {
+        const prizeCard = document.getElementById('prizeCard');
+        if (prizeCard.classList.contains('show')) {
+          closePrize();
+        } else {
+          startSpin();
+        }
+        e.preventDefault();
+      }
+      // BACK / ESCAPE closes prize card
+      if (e.keyCode === 27 || e.keyCode === 4) {
+        const prizeCard = document.getElementById('prizeCard');
+        if (prizeCard.classList.contains('show')) {
+          closePrize();
+          e.preventDefault();
+        }
+      }
+    });
+
+    const SC=['✨','💗','🌸','⭐','💖','🌺','💫','🎀'];
+    const wrapper = document.getElementById('landscape-wrapper');
+    for (let i=0;i<20;i++) { 
+      const sp=document.createElement('div'); sp.className='sparkle';
+      sp.textContent=SC[i%SC.length];
+      sp.style.left=(5+Math.random()*90)+'%';
+      sp.style.bottom=(-10-Math.random()*30)+'%';
+      const d=8+Math.random()*14;
+      sp.style.animationDuration=d+'s';
+      sp.style.animationDelay=(Math.random()*d)+'s';
+      wrapper.appendChild(sp);
+    }
+  </script>
+</body>
+</html>
